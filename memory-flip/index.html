@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory Flip — Match the Pairs</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#101827;color:#fff;text-align:center;padding:16px}h1{margin:8px}.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px}.pill{background:#1e2b42;padding:8px 14px;border-radius:20px}button{background:#ffb020;border:0;padding:10px 18px;border-radius:10px;font-weight:700;cursor:pointer}#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:440px;margin:14px auto}.card{aspect-ratio:1;border-radius:14px;background:#26365a;font-size:42px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:.2s}.card.open{background:#fff;color:#111}.card.done{background:#22c55e;color:#fff;cursor:default}#msg{min-height:28px;font-size:20px;font-weight:700}
+</style></head><body><h1>🧠 Memory Flip</h1><p>Flip two cards. Match all pairs in as few moves as you can.</p>
+<div class="bar"><span class="pill">Level <b id="lv">1</b></span><span class="pill">Moves <b id="mv">0</b></span><span class="pill">Pairs <b id="pr">0/6</b></span><span class="pill">Best <b id="best">-</b></span></div>
+<div id="msg"></div><div id="grid"></div><button onclick="start(level)">Restart</button> <button onclick="toggleSound()" id="snd">Sound: On</button>
+<script>
+const icons=['🍎','🚀','🐢','⭐','🎈','🐠','🍇','🚗','🦉','🌙','⚽','🎸'];let level=1,first=null,lock=false,moves=0,pairs=0,total=6,sound=true;
+const $=id=>document.getElementById(id);
+function beep(f){if(!sound)return;try{let a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}}
+function toggleSound(){sound=!sound;$('snd').textContent='Sound: '+(sound?'On':'Off')}
+function start(lv){level=lv;total=lv===1?6:lv===2?8:10;first=null;lock=false;moves=0;pairs=0;$('lv').textContent=lv;$('mv').textContent=0;$('pr').textContent='0/'+total;$('msg').textContent='';$('best').textContent=localStorage.getItem('mf-best-'+lv)||'-';
+let deck=icons.slice(0,total).flatMap(x=>[x,x]).sort(()=>Math.random()-.5);let g=$('grid');g.style.gridTemplateColumns='repeat('+(total>8?5:4)+',1fr)';g.innerHTML='';
+deck.forEach(ic=>{let d=document.createElement('div');d.className='card';d.textContent='?';d.dataset.icon=ic;d.onclick=()=>flip(d);g.appendChild(d)})}
+function flip(d){if(lock||d.classList.contains('open'))return;d.classList.add('open');d.textContent=d.dataset.icon;beep(500);
+if(!first){first=d;return}moves++;$('mv').textContent=moves;
+if(first.dataset.icon===d.dataset.icon){first.classList.add('done');d.classList.add('done');pairs++;$('pr').textContent=pairs+'/'+total;beep(880);first=null;
+if(pairs===total){let b=localStorage.getItem('mf-best-'+level);if(!b||moves<+b)localStorage.setItem('mf-best-'+level,moves);$('msg').innerHTML='🎉 Level complete in '+moves+' moves! '+(level<3?'<button onclick="start(level+1)">Next Level</button>':'You finished all levels!')}}else{lock=true;beep(220);let a=first;first=null;setTimeout(()=>{a.classList.remove('open');d.classList.remove('open');a.textContent='?';d.textContent='?';lock=false},750)}}
+start(1);
+</script></body></html>
