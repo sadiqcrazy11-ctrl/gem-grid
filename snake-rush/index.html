@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Snake Rush — Arcade</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#0b1f16;color:#fff;text-align:center;padding:14px}h1{margin:6px}.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.pill{background:#173d2a;padding:8px 14px;border-radius:20px}canvas{background:#102a1d;border:3px solid #22c55e;border-radius:12px;max-width:92vw;height:auto;touch-action:none}button{background:#ffb020;border:0;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;margin:4px}.pad{display:grid;grid-template-columns:60px 60px 60px;justify-content:center;gap:6px;margin-top:8px}.pad button{padding:14px 0;font-size:20px}#msg{min-height:26px;font-weight:700;font-size:19px}
+</style></head><body><h1>🐍 Snake Rush</h1><p>Eat the apples. Don't hit the walls or yourself. Speed rises as you score.</p>
+<div class="bar"><span class="pill">Score <b id="sc">0</b></span><span class="pill">Best <b id="best">0</b></span><span class="pill">Speed <b id="sp">1</b></span></div>
+<div id="msg">Press Start</div><canvas id="cv" width="400" height="400"></canvas><br>
+<button onclick="start()">▶ Start</button><button onclick="pause()" id="pb">Pause</button><button onclick="toggleSound()" id="snd">Sound: On</button>
+<div class="pad"><span></span><button onclick="dir(0,-1)">▲</button><span></span><button onclick="dir(-1,0)">◀</button><button onclick="dir(0,1)">▼</button><button onclick="dir(1,0)">▶</button></div>
+<script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),N=20,S=20;let snake,food,vx,vy,score,timer=null,paused=false,sound=true;
+const $=id=>document.getElementById(id);$('best').textContent=localStorage.getItem('sr-best')||0;
+function beep(f){if(!sound)return;try{let a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.1)}catch(e){}}
+function toggleSound(){sound=!sound;$('snd').textContent='Sound: '+(sound?'On':'Off')}
+function place(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(s=>s.x===food.x&&s.y===food.y))}
+function draw(){x.fillStyle='#102a1d';x.fillRect(0,0,400,400);x.font='18px serif';x.fillText('🍎',food.x*S+1,food.y*S+17);
+snake.forEach((s,i)=>{x.fillStyle=i?'#22c55e':'#a3e635';x.beginPath();x.roundRect(s.x*S+1,s.y*S+1,S-2,S-2,6);x.fill()})}
+function start(){snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];vx=1;vy=0;score=0;paused=false;$('sc').textContent=0;$('sp').textContent=1;$('msg').textContent='Go!';place();draw();clearInterval(timer);timer=setInterval(tick,160)}
+function speed(){clearInterval(timer);let ms=Math.max(70,160-score*4);$('sp').textContent=Math.round(160/ms*10)/10;timer=setInterval(tick,ms)}
+function tick(){if(paused)return;let h={x:snake[0].x+vx,y:snake[0].y+vy};
+if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)){clearInterval(timer);beep(160);let b=+(localStorage.getItem('sr-best')||0);if(score>b){localStorage.setItem('sr-best',score);$('best').textContent=score}$('msg').textContent='💥 Game over! Score '+score+' — press Start';return}
+snake.unshift(h);if(h.x===food.x&&h.y===food.y){score+=10;$('sc').textContent=score;beep(880);place();speed()}else snake.pop();draw()}
+function dir(a,b){if(vx===-a&&vy===-b)return;vx=a;vy=b}
+function pause(){paused=!paused;$('pb').textContent=paused?'Resume':'Pause';$('msg').textContent=paused?'Paused':'Go!'}
+addEventListener('keydown',e=>{let k=e.key;if(k==='ArrowUp')dir(0,-1);if(k==='ArrowDown')dir(0,1);if(k==='ArrowLeft')dir(-1,0);if(k==='ArrowRight')dir(1,0);if(k===' '){e.preventDefault();pause()}});
+let tx,ty;cv.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY});cv.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>Math.abs(dy))dir(dx>0?1:-1,0);else dir(0,dy>0?1:-1)});
+snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];food={x:14,y:10};draw();
+</script></body></html>
