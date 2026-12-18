@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Target Sum — Number Puzzle</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#1b1030;color:#fff;text-align:center;padding:16px}h1{margin:8px}.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px}.pill{background:#2e1d52;padding:8px 14px;border-radius:20px}#target{font-size:54px;font-weight:800;color:#ffb020}#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:420px;margin:14px auto}.num{padding:22px 0;font-size:28px;font-weight:800;background:#33215e;border-radius:14px;cursor:pointer;user-select:none}.num.sel{background:#ffb020;color:#111}.num.used{opacity:.25;pointer-events:none}button{background:#22c55e;color:#fff;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer;margin:4px}#msg{min-height:30px;font-size:20px;font-weight:700}
+</style></head><body><h1>🎯 Target Sum</h1><p>Pick numbers that add up exactly to the target. Clear rounds before time runs out.</p>
+<div class="bar"><span class="pill">Round <b id="rd">1</b></span><span class="pill">Score <b id="sc">0</b></span><span class="pill">Time <b id="tm">60</b>s</span><span class="pill">Best <b id="best">0</b></span></div>
+<div>Target</div><div id="target">?</div><div>Your sum: <b id="sum">0</b></div><div id="msg"></div><div id="grid"></div>
+<button onclick="start()">▶ Start Game</button><button onclick="clearSel()">Clear</button><button onclick="toggleSound()" id="snd">Sound: On</button>
+<script>
+let round=1,score=0,time=60,timer=null,target=0,sel=new Set(),sound=true,playing=false;
+const $=id=>document.getElementById(id);$('best').textContent=localStorage.getItem('ts-best')||0;
+function beep(f){if(!sound)return;try{let a=new(window.AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}}
+function toggleSound(){sound=!sound;$('snd').textContent='Sound: '+(sound?'On':'Off')}
+function newRound(){sel.clear();let max=round<3?9:round<6?15:25;let nums=Array.from({length:12},()=>1+Math.floor(Math.random()*max));
+// guarantee a solution: pick 2-4 numbers as the hidden answer
+let k=2+Math.floor(Math.random()*3),idx=[...nums.keys()].sort(()=>Math.random()-.5).slice(0,k);target=idx.reduce((a,i)=>a+nums[i],0);
+$('target').textContent=target;$('rd').textContent=round;$('sum').textContent=0;$('msg').textContent='';
+let g=$('grid');g.innerHTML='';nums.forEach((n,i)=>{let d=document.createElement('div');d.className='num';d.textContent=n;d.onclick=()=>pick(d,n,i);g.appendChild(d)})}
+function pick(d,n,i){if(!playing)return;if(sel.has(i)){sel.delete(i);d.classList.remove('sel')}else{sel.add(i);d.classList.add('sel');beep(520)}
+let s=[...document.querySelectorAll('.num.sel')].reduce((a,e)=>a+ +e.textContent,0);$('sum').textContent=s;
+if(s===target){score+=100+time;$('sc').textContent=score;beep(920);$('msg').textContent='✅ Exact! +'+(100+time);round++;time+=10;setTimeout(newRound,700)}
+else if(s>target){$('msg').textContent='Too high — tap a number to remove it';beep(200)}}
+function clearSel(){sel.clear();document.querySelectorAll('.num.sel').forEach(e=>e.classList.remove('sel'));$('sum').textContent=0}
+function start(){round=1;score=0;time=60;playing=true;$('sc').textContent=0;$('tm').textContent=60;newRound();clearInterval(timer);
+timer=setInterval(()=>{time--;$('tm').textContent=time;if(time<=0){clearInterval(timer);playing=false;beep(160);let b=+(localStorage.getItem('ts-best')||0);if(score>b){localStorage.setItem('ts-best',score);$('best').textContent=score}$('msg').textContent='⏰ Time up! Score '+score+' in '+(round-1)+' rounds'}},1000)}
+</script></body></html>
