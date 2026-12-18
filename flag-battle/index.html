@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Flag Battle — Country Territory War</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#0b1020;color:#fff;text-align:center}h1{margin:10px 0 2px;font-size:28px}.sub{opacity:.8;margin:0 0 8px}#wrap{max-width:520px;margin:auto;padding:8px}canvas{width:100%;aspect-ratio:1;background:#151b33;border:3px solid #fff3;border-radius:18px;touch-action:none}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}button{border:0;border-radius:12px;padding:11px 16px;font-weight:800;font-size:16px;background:#ffd23f;color:#111;cursor:pointer}button.alt{background:#26315e;color:#fff}.pick{font-size:28px;padding:8px 10px;background:#1b2447}.pick.sel{outline:3px solid #ffd23f}#hud{font-weight:700;min-height:24px}#board{text-align:left;background:#141b36;border-radius:14px;padding:10px 14px;line-height:1.7}.bar{height:8px;background:#0006;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%}
+</style></head><body><div id="wrap"><h1>🏳️ FLAG BATTLE</h1><p class="sub">Pick your country. Paint the arena. Last flag standing wins!</p>
+<div class="row" id="picks"></div><div id="hud">Choose your flag, then press START</div>
+<canvas id="c" width="480" height="480"></canvas>
+<div class="row"><button id="start">▶ START BATTLE</button><button class="alt" id="boost">⚡ BOOST</button><button class="alt" id="sound">🔊</button></div>
+<p>Tap arena to aim your ball • BOOST = speed burst • Every 15s the smallest territory is OUT!</p><div id="board"></div></div>
+<script>
+const C=[["Pakistan","🇵🇰","#00a651"],["India","🇮🇳","#ff9933"],["USA","🇺🇸","#3c6ee0"],["Brazil","🇧🇷","#ffdf00"],["Japan","🇯🇵","#ef476f"],["Turkey","🇹🇷","#e30a17"],["Morocco","🇲🇦","#c1272d"],["Germany","🇩🇪","#ffd23f"],["France","🇫🇷","#4361ee"],["Korea","🇰🇷","#4cc9f0"],["Mexico","🇲🇽","#2a9d8f"],["Indonesia","🇮🇩","#ff5d8f"]];
+let sel=0,running=false,time=60,round=1,wins={},sound=true,balls=[],grid=[],GW=24,lastElim=60;
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud'),board=document.getElementById('board');
+const picks=document.getElementById('picks');
+C.forEach((c,i)=>{let b=document.createElement('button');b.className='pick'+(i==0?' sel':'');b.textContent=c[1];b.title=c[0];b.onclick=()=>{sel=i;document.querySelectorAll('.pick').forEach(e=>e.classList.remove('sel'));b.classList.add('sel');setup()};picks.appendChild(b)});
+function beep(f=600,d=.07){if(!sound)return;try{let a=beep.a||(beep.a=new AudioContext()),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.stop(a.currentTime+d)}catch(e){}}
+function setup(){grid=Array(GW*GW).fill(-1);let idx=[sel];while(idx.length<8){let r=Math.floor(Math.random()*C.length);if(!idx.includes(r))idx.push(r)}
+balls=idx.map((ci,i)=>{let a=i/8*Math.PI*2;return{ci,x:240+Math.cos(a)*150,y:240+Math.sin(a)*150,vx:Math.cos(a+1.2)*3.2,vy:Math.sin(a+1.2)*3.2,r:24,alive:true,boost:0}});
+time=60;lastElim=60;draw();scores()}
+function counts(){let n={};grid.forEach(v=>{if(v>=0)n[v]=(n[v]||0)+1});return n}
+function scores(){let n=counts(),alive=balls.filter(b=>b.alive);board.innerHTML='<b>Round '+round+' • Territory</b><br>'+alive.map(b=>{let p=Math.round((n[b.ci]||0)/(GW*GW)*100);return C[b.ci][1]+' '+C[b.ci][0]+(b.ci==sel?' ⭐':'')+' — '+p+'% <span class="bar"><i style="width:'+p+'%;background:'+C[b.ci][2]+'"></i></span>'}).join('')+(Object.keys(wins).length?'<br><b>🏆 Wins:</b> '+Object.entries(wins).map(([k,v])=>C[k][1]+'×'+v).join(' '):'')}
+function draw(){x.clearRect(0,0,480,480);let s=480/GW;for(let j=0;j<GW;j++)for(let i=0;i<GW;i++){let v=grid[j*GW+i];if(v>=0){x.fillStyle=C[v][2]+'55';x.fillRect(i*s,j*s,s,s)}}
+x.strokeStyle='#ffffff22';for(let i=0;i<=GW;i++){x.beginPath();x.moveTo(i*s,0);x.lineTo(i*s,480);x.stroke();x.beginPath();x.moveTo(0,i*s);x.lineTo(480,i*s);x.stroke()}
+balls.filter(b=>b.alive).forEach(b=>{x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.fillStyle=C[b.ci][2];x.fill();x.lineWidth=b.ci==sel?4:2;x.strokeStyle=b.ci==sel?'#ffd23f':'#fff';x.stroke();x.font='30px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(C[b.ci][1],b.x,b.y+1);x.font='bold 10px Arial';x.fillStyle='#fff';x.fillText(C[b.ci][0],b.x,b.y+b.r+9)})}
+function elim(){let n=counts(),alive=balls.filter(b=>b.alive);if(alive.length<=1)return;alive.sort((a,b)=>(n[a.ci]||0)-(n[b.ci]||0));let out=alive[0];out.alive=false;grid=grid.map(v=>v==out.ci?-1:v);hud.textContent='💥 '+C[out.ci][1]+' '+C[out.ci][0]+' is OUT!';beep(180,.25);if(out.ci==sel)hud.textContent+=' You are out — watch the winner!'}
+function end(){running=false;let alive=balls.filter(b=>b.alive),n=counts();alive.sort((a,b)=>(n[b.ci]||0)-(n[a.ci]||0));let w=alive[0];wins[w.ci]=(wins[w.ci]||0)+1;hud.textContent='🏆 WINNER: '+C[w.ci][1]+' '+C[w.ci][0]+'! Press START for Round '+(round+1);round++;beep(880,.3);scores();draw()}
+function step(){if(!running)return;time-=1/60;if(lastElim-time>=15&&time>0){lastElim=time;elim()}
+balls.forEach(b=>{if(!b.alive)return;let sp=b.boost>0?1.9:1;if(b.boost>0)b.boost--;b.x+=b.vx*sp;b.y+=b.vy*sp;
+if(b.x<b.r||b.x>480-b.r){b.vx*=-1;b.x=Math.max(b.r,Math.min(480-b.r,b.x));beep(420,.03)}
+if(b.y<b.r||b.y>480-b.r){b.vy*=-1;b.y=Math.max(b.r,Math.min(480-b.r,b.y));beep(420,.03)}
+let gi=Math.floor(b.x/480*GW),gj=Math.floor(b.y/480*GW);for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){let i=gi+di,j=gj+dj;if(i>=0&&j>=0&&i<GW&&j<GW)grid[j*GW+i]=b.ci}});
+for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){let a=balls[i],b=balls[j];if(!a.alive||!b.alive)continue;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<a.r+b.r&&d>0){let nx=dx/d,ny=dy/d,t=a.vx*nx+a.vy*ny-(b.vx*nx+b.vy*ny);a.vx-=t*nx;a.vy-=t*ny;b.vx+=t*nx;b.vy+=t*ny;a.x-=nx*2;a.y-=ny*2;b.x+=nx*2;b.y+=ny*2;beep(700,.04)}}
+let alive=balls.filter(b=>b.alive).length;hud.textContent='⏱ '+Math.ceil(time)+'s • '+alive+' flags left • You: '+C[sel][1]+' '+C[sel][0];
+draw();if(time%0.5<0.02)scores();
+if(alive<=1||time<=0){end();return}requestAnimationFrame(step)}
+document.getElementById('start').onclick=()=>{setup();running=true;hud.textContent='⚔️ BATTLE!';beep(660,.15);requestAnimationFrame(step)};
+document.getElementById('boost').onclick=()=>{let me=balls.find(b=>b.ci==sel&&b.alive);if(me){me.boost=90;beep(990,.15)}};
+document.getElementById('sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'🔊':'🔇'};
+cv.addEventListener('pointerdown',e=>{let r=cv.getBoundingClientRect(),tx=(e.clientX-r.left)/r.width*480,ty=(e.clientY-r.top)/r.height*480,me=balls.find(b=>b.ci==sel&&b.alive);if(me&&running){let a=Math.atan2(ty-me.y,tx-me.x);me.vx=Math.cos(a)*3.6;me.vy=Math.sin(a)*3.6;beep(800,.06)}});
+setup();
+</script></body></html>
